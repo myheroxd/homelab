@@ -23,21 +23,23 @@ La respuesta fueron dos caminos: **Tailscale** para casa y el móvil, y **Cloudf
 ```
 Internet (<operador>, 600 Mb simétricos, GPON)
         │
-   Livebox 6  ── <IP_LIVEBOX> (DHCP 10-150)
+   Livebox 6  ── <IP_LIVEBOX> (DHCP desactivado)
         │  Ethernet
    Mesh ZTE H196Q (principal)  ── WiFi 5 GHz
         │  enlace inalámbrico
    Mesh ZTE H196Q (habitación)
-        │  Ethernet
-   Beryl MT3000  ── WAN <IP_BERYL_WAN> (reservada)
-        │            LAN <IP_BERYL_LAN>
-   PC de casa  ── <IP_PC> (Ethernet USB-C)
+        ├─ Ethernet ── Beryl MT3000  ── WAN <IP_BERYL_WAN> (reservada)
+        │                                LAN <IP_BERYL_LAN>
+        │                                   │
+        │                                 PC de casa  ── <IP_PC> (Ethernet USB-C)
+        └─ Ethernet ── <SERVIDOR>  ── IP fija, DNS y DHCP de la casa
 ```
 
-- **Livebox 6**: router del operador. No lo sustituí; no quiero tocar la instalación mientras funcione. Tiene los puertos LAN libres y el servidor del homelab irá ahí por Ethernet.
-- **Mesh ZTE**: dos nodos, uno conectado por cable al Livebox y otro inalámbrico en mi habitación. Mantengo la red tal cual.
-- **Beryl MT3000**: router de viaje GL.iNet con OpenWrt. Lo uso como router de la habitación: reparte la red <RED_BERYL> y da DNS con AdGuard Home.
+- **Livebox 6**: router del operador. No lo sustituí; no quiero tocar la instalación mientras funcione. Sigue repartiendo la red, pero su **DHCP está apagado**: el que reparte direcciones es AdGuard, dentro del servidor, porque el Livebox no deja cambiar los DNS que anuncia. Cómo se hizo y qué se rompió por el camino: [servidor.md](servidor.md) §7.
+- **Mesh ZTE**: dos nodos, uno conectado por cable al Livebox y otro inalámbrico en mi habitación. Mantengo la red tal cual. El servidor cuelga del segundo puerto LAN del nodo de la habitación.
+- **Beryl MT3000**: router de viaje GL.iNet con OpenWrt. Lo uso como router de la habitación: reparte la red <RED_BERYL>, y el AdGuard que traía de fábrica está **instalado pero apagado** (el DNS de la casa lo lleva el servidor). Su radio de 2,4 GHz está apagada: en la habitación solo emite 5 GHz.
 - **PC de casa**: CachyOS, conectado al Beryl por Ethernet USB-C.
+- **Servidor**: mini PC con Debian y Docker. IP fija, porque el DHCP de la casa corre dentro de él.
 
 ### Direcciones
 
@@ -47,6 +49,7 @@ Internet (<operador>, 600 Mb simétricos, GPON)
 | Beryl (WAN) | <RED_LIVEBOX> | <IP_BERYL_WAN> (reserva DHCP) |
 | Beryl (LAN) | <RED_BERYL> | <IP_BERYL_LAN> |
 | PC de casa | <RED_BERYL> | <IP_PC> |
+| Servidor | <RED_LIVEBOX> | <SERVIDOR> (fija) |
 | PC de casa (Tailscale) | 100.64.0.0/10 | <IP_TAILSCALE_PC> |
 | Móvil (Tailscale) | 100.64.0.0/10 | <IP_TAILSCALE_MOVIL> |
 
@@ -351,10 +354,12 @@ Las dos subredes aparecen como rango porque son direcciones privadas estándar (
 
 ## 12. Pendientes
 
-- Montar el servidor doméstico en el Mini PC (HP ProDesk 400 G4): Debian 13 + Docker. El
-  diseño y las decisiones están en [servidor.md](servidor.md).
-- Servidor de Minecraft con whitelist, en cuanto llegue el equipo.
-- Copias automáticas del mundo fuera del servidor (al PC o a un disco USB).
+- ~~Montar el servidor doméstico en el Mini PC (HP ProDesk 400 G4)~~ — hecho: Debian 13 +
+  Docker, con lo que salió por el camino en [servidor.md](servidor.md).
+- ~~Servidor de Minecraft con whitelist~~ — hecho, con el mundo pregenerado.
+- ~~Copias automáticas del mundo fuera del servidor~~ — hecho: copia local diaria y el PC se
+  la lleva por SSH. Falta la tercera copia en un SSD que salga de casa.
+- ~~DNS y DHCP de la casa en AdGuard~~ — hecho; el DHCP del Livebox está apagado.
 - Añadir más servicios a Docker poco a poco (Vaultwarden, Forgejo, monitorización).
 - Valorar un switch gestionado para aislar el servidor en su propia VLAN, sin prisa.
 - Valorar una ONT propia y un router neutro más adelante.
