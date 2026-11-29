@@ -235,6 +235,15 @@ El aula bloquea Tailscale, así que monté un túnel de Cloudflare con el domini
 - Access delante, con PIN por correo.
 - En el aula, `cloudflared access ssh` establece un WebSocket contra el túnel.
 
+Con el servidor en marcha, ese túnel tiene tres hermanos en el mismo dominio, todos con
+Access delante y todos apuntando a servicios que **no escuchan en la red**:
+
+| Nombre | Destino | Qué es |
+|---|---|---|
+| `adguard.<dominio>` | `https://<SERVIDOR>` | panel de DNS y DHCP de la casa |
+| `console.<dominio>` | `127.0.0.1:8787` | consola web del servidor de Minecraft |
+| `map.<dominio>` | `127.0.0.1:8100` | mapa del mundo (BlueMap) |
+
 El montaje completo está en el otro documento del repositorio del sitio.
 
 ---

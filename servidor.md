@@ -138,13 +138,20 @@ Lo que pensaba dejar y lo que ha acabado corriendo no coinciden del todo. Hoy:
 |---|---|---|
 | **Minecraft** | contenedor `itzg/minecraft-server:java25`, Purpur | el motivo del proyecto |
 | **AdGuard Home** | contenedor, red `host` | DNS de toda la casa **y servidor DHCP** |
-| **cloudflared** | servicio del sistema | túneles para el panel, la consola y el mapa |
+| **cloudflared** | servicio del sistema | cuatro túneles: `adguard`, `console`, `map` y `ssh` |
+| **consola web** | `mc-console` (Python + RCON), unidad systemd propia | mandar órdenes al servidor desde el navegador |
+| **BlueMap** | plugin dentro del contenedor, puerto 8100 | el mapa del mundo |
 | **SSH** | OpenSSH, solo clave | administración |
 
 Minecraft va con **6 GB**, whitelist, `online-mode`, `VIEW_DISTANCE 8` y
 `SIMULATION_DISTANCE 6`. AdGuard salió del Beryl al servidor: el Beryl lo traía de fábrica,
 pero allí no podía filtrar a los invitados ni dar DHCP con reservas cómodas, y tenerlo aquí
 me deja una sola lista de bloqueo para todo.
+
+La consola y el mapa **no están expuestos a la red**: los dos escuchan en `127.0.0.1` del
+servidor (`8787` y `8100`) y solo los alcanza el túnel. La consola es un script propio que habla
+RCON contra el contenedor con una contraseña que vive en `/etc/minecraft/.env`, y tiene su propia
+credencial HTTP, independiente de la del juego y de la del panel de AdGuard.
 
 Los que siguen aparcados: **Vaultwarden, Forgejo o Syncthing**, y un vigilante propio tipo
 Uptime Kuma —de momento eso lo hace un servicio externo—. Descartados por hardware: Jellyfin
@@ -283,6 +290,18 @@ El SSH y el juego van por su sitio, pero para el **panel de AdGuard**, la **cons
 **Access** delante: cada servicio se publica como `<nombre>.<dominio>`, y antes de llegar a
 él, Cloudflare pide login y comprueba que el correo que entra está en la política.
 
+Los cuatro que hay hoy, todos con Access por delante:
+
+| Nombre | Va a |
+|---|---|
+| `adguard.<dominio>` | panel de AdGuard, por HTTPS en la LAN |
+| `console.<dominio>` | consola web, en `127.0.0.1:8787` |
+| `map.<dominio>` | BlueMap, en `127.0.0.1:8100` |
+| `ssh.<dominio>` | SSH al portátil, no al servidor |
+
+El origen del panel va con el certificado de la CA propia, así que el túnel lo llama con
+`noTLSVerify`: prefiere no verificar el origen a llevar la CA dentro del contenedor.
+
 Dos cosas que aprendí por el camino:
 
 - **Autofirmado no vale para todo.** Monté una CA propia y el certificado funcionaba en Linux
@@ -294,6 +313,12 @@ Dos cosas que aprendí por el camino:
   miembro, te corta con «sign-in is restricted to members of the account» aunque la política
   lo permita. La solución fue permitir los dos correos que uso y entrar con el que sí es
   miembro.
+
+**Y una tercera, sobre credenciales:** la web y el Worker del formulario se despliegan con la
+sesión OAuth de Wrangler, no con un token. En el disco solo queda un token de Cloudflare acotado
+a **purgar la caché de una zona**, con caducidad. El anterior tenía permiso de Workers en toda la
+cuenta, y eso no se puede acotar a un script concreto: en Workers, o entras a la cuenta entera o
+no entras.
 
 ---
 
