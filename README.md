@@ -321,7 +321,7 @@ sudo resolvectl flush-caches
 
 ```sh
 cd ~/Documentos/deepseek-harness/default-workspace
-./deploy-homelab.sh "Actualizar la red de casa"
+scripts/deploy-homelab.sh "Actualizar la red de casa"
 ```
 
 Hace commit y push por HTTPS con la sesión de `gh`, sin claves ni agente SSH.
