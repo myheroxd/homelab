@@ -188,7 +188,7 @@ Collabora, y cualquier cosa que pida GPU.
 
 ### Los plugins, y por qué esos y no otros
 
-Once plugins, todos con versión publicada para 26.3. La regla que seguí fue **no instalar dos
+Trece plugins, todos con versión publicada para 26.3. La regla que seguí fue **no instalar dos
 cosas que hagan lo mismo**, porque cada plugin extra es una actualización más que vigilar y una
 forma más de romper el servidor.
 
@@ -204,6 +204,15 @@ forma más de romper el servidor.
 | **MiniMOTD** | el MOTD del servidor, con varias variantes y rotación |
 | **Chunky** | pregeneración del terreno |
 | **BlueMap** | el mapa web |
+| **DiscordSRV** | puente con el Discord de casa: chat en los dos sentidos |
+| **TreeChopper** | tala el árbol entero al romper un tronco **con hacha** |
+
+TreeChopper está en lugar de AutoTreeChop, que tiene más recorrido pero **no distingue el
+hacha del pico**: su único ajuste es `require-tool`, un booleano que exige «llevar una
+herramienta». TreeChopper exige hacha por diseño, no confunde una aldea con un árbol y
+respeta los troncos colocados a mano. El precio es madurez: 2.700 descargas y cuatro días
+de vida frente a las 122.000 y el año de AutoTreeChop. El jar viejo está guardado en
+`plugins-desactivados/` por si hay que volver.
 
 Dos detalles que cuestan caro si se hacen al revés:
 
