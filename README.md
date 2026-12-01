@@ -366,10 +366,13 @@ Las dos subredes aparecen como rango porque son direcciones privadas estándar (
 - ~~Montar el servidor doméstico en el Mini PC (HP ProDesk 400 G4)~~ — hecho: Debian 13 +
   Docker, con lo que salió por el camino en [servidor.md](servidor.md).
 - ~~Servidor de Minecraft con whitelist~~ — hecho, con el mundo pregenerado.
-- ~~Copias automáticas del mundo fuera del servidor~~ — hecho: copia local diaria y el PC se
-  la lleva por SSH. Falta la tercera copia en un SSD que salga de casa.
+- ~~Copias automáticas del mundo fuera del servidor~~ — hecho, con cuatro capas: local diaria,
+  **SSD externo** replicado con sha256 comprobado, el PC por SSH y **Cloudflare R2** cifrado
+  con GPG. Detalle en [servidor.md](servidor.md), sección 8.
 - ~~DNS y DHCP de la casa en AdGuard~~ — hecho; el DHCP del Livebox está apagado.
-- Añadir más servicios a Docker poco a poco (Vaultwarden, Forgejo, monitorización).
+- ~~Vaultwarden~~ — hecho, publicado solo por Tailscale con `tailscale serve`.
+- ~~Panel de métricas~~ — hecho con Beszel: CPU, memoria, disco, temperatura e histórico.
+- Pendiente: valorar Forgejo o Syncthing si algún día hacen falta.
 - Valorar un switch gestionado para aislar el servidor en su propia VLAN, sin prisa.
 - Valorar una ONT propia y un router neutro más adelante.
 
