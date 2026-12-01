@@ -141,6 +141,8 @@ Lo que pensaba dejar y lo que ha acabado corriendo no coinciden del todo. Hoy:
 | **cloudflared** | servicio del sistema | cuatro túneles: `adguard`, `console`, `map` y `ssh` |
 | **consola web** | `mc-console` (Python + RCON), unidad systemd propia | mandar órdenes al servidor desde el navegador |
 | **BlueMap** | plugin dentro del contenedor, puerto 8100 | el mapa del mundo |
+| **Beszel** | contenedor + agente, puerto 8090 | métricas del servidor: CPU, RAM, disco, temperatura |
+| **Vaultwarden** | contenedor, publicado con `tailscale serve` | mis contraseñas, **solo por Tailscale** |
 | **SSH** | OpenSSH, solo clave | administración |
 
 Minecraft va con **6 GB**, whitelist, `online-mode`, `VIEW_DISTANCE 8` y
@@ -153,8 +155,12 @@ servidor (`8787` y `8100`) y solo los alcanza el túnel. La consola es un script
 RCON contra el contenedor con una contraseña que vive en `/etc/minecraft/.env`, y tiene su propia
 credencial HTTP, independiente de la del juego y de la del panel de AdGuard.
 
-Los que siguen aparcados: **Vaultwarden, Forgejo o Syncthing**, y un vigilante propio tipo
-Uptime Kuma —de momento eso lo hace un servicio externo—. Descartados por hardware: Jellyfin
+Vaultwarden sale por `https://<servidor>.<tailnet>.ts.net` con certificado de Let's Encrypt
+emitido por Tailscale, así que **no hay ningún puerto abierto ni otro subdominio público**. El
+panel de Beszel escucha en `8090` y solo se alcanza desde la red local.
+
+Los que siguen aparcados: **Forgejo o Syncthing**, y un vigilante propio tipo Uptime Kuma
+—de momento eso lo hace un servicio externo—. Descartados por hardware: Jellyfin
 con películas (no hay disco ni GPU), Immich (necesita mucho espacio y CPU), Nextcloud con
 Collabora, y cualquier cosa que pida GPU.
 
@@ -179,6 +185,64 @@ Collabora, y cualquier cosa que pida GPU.
   mundo son unos 35 minutos.
 - **BlueMap** para ver el mapa en el navegador, y una **consola web** propia (un script en
   Python que habla RCON y lee el `latest.log`) para no abrir un terminal cada vez.
+
+### Los plugins, y por qué esos y no otros
+
+Once plugins, todos con versión publicada para 26.3. La regla que seguí fue **no instalar dos
+cosas que hagan lo mismo**, porque cada plugin extra es una actualización más que vigilar y una
+forma más de romper el servidor.
+
+| Plugin | Para qué |
+|---|---|
+| **LuckPerms** | permisos y grupos; los comandos de Mojang los gobierna el nivel de op |
+| **TAB** | cabecera, pie y lista de jugadores con salud y ping |
+| **HuskHomes** | casas, `/tpa`, `/back` y warps; por eso **no** hace falta EssentialsX |
+| **AxGraves** | lápidas al morir, con lo que llevabas encima |
+| **CustomJoinMessages** | los mensajes de entrada y salida, en castellano |
+| **ViaVersion + ViaBackwards** | que entren clientes de versiones algo más viejas |
+| **BetonQuest** | misiones y NPC con diálogo |
+| **MiniMOTD** | el MOTD del servidor, con varias variantes y rotación |
+| **Chunky** | pregeneración del terreno |
+| **BlueMap** | el mapa web |
+
+Dos detalles que cuestan caro si se hacen al revés:
+
+- **ViaVersion avisa de que el protocolo de la 1.20.5 a la 1.21.4 es explotable**, así que esas
+  ramas están bloqueadas en `block-versions`. Un cliente viejo que intente entrar recibe un
+  mensaje en castellano en vez de un error raro.
+- **El MOTD no es el de `server.properties`**: manda MiniMOTD. Si cambias uno y no el otro, ves
+  el viejo. Y el contador de plazas también es suyo, con un `max-players` que trae 69 por
+  defecto (una broma del plugin) y que conviene corregir.
+
+### Dos datapacks, y el orden importa
+
+**Terralith** y **Incendium** cambian la generación del mundo. Van en `world/datapacks/` y hay
+que ponerlos **antes** de generar, porque el terreno que ya existe no se regenera: si se añaden
+después, solo cambian los trozos nuevos y el mapa queda con una costura.
+
+Eso obligó a crear un mundo nuevo y borrar el anterior, y a repetir la pregeneración. También
+hubo que vaciar los datos atados al mundo viejo —las casas de HuskHomes y las lápidas de
+AxGraves— y los renders del mapa, que si no seguían mostrando el terreno antiguo.
+
+### El puente con Discord
+
+**DiscordSRV** conecta el chat del juego con un canal del Discord de la cuadrilla: los mensajes
+van y vienen en los dos sentidos, las entradas y salidas se publican como tarjetas, y el tema
+del canal muestra el estado del servidor cada diez minutos.
+
+Lo interesante no es el plugin, es el **permiso mínimo**. Al bot le dieron un rol con
+Administrador y lo fui recortando hasta dejarlo en cinco permisos: ver canales, enviar
+mensajes, leer historial, insertar enlaces y gestionar canales.
+
+- **Insertar enlaces no es opcional**: las entradas y salidas son *embeds*, y sin ese permiso
+  Discord rechaza el mensaje.
+- **Gestionar canales** es lo que le deja escribir el tema del canal. Lo quité un rato para
+  probar y el plugin escupe un error cada diez minutos: `ChannelTopicUpdaterRateInMinutes: 0`
+  **no** desactiva el actualizador, porque Discord lo fuerza a un mínimo de diez minutos.
+
+Los comandos de administración desde Discord van por un canal aparte, con una lista blanca
+(`say`, `tps`, `lag`, `list`) y una lista negra (`op`, `deop`, `execute`) que no se puede
+saltar.
 
 Ese mundo pregenerado ocupa **1,2 GB**: 745 MB el overworld, 445 MB el End y 19 MB el Nether.
 Y ojo con las rutas: **Paper 26.x ya no usa `world_nether/` ni `world_the_end/`** en la raíz.
@@ -236,8 +300,10 @@ restaurado no es una copia. Así que hay tres capas y una prueba:
 | Capa | Cuándo | Dónde | Cómo |
 |---|---|---|---|
 | 1. Mundo | diaria, 04:30 | mismo servidor | `tar --zstd` con el mundo congelado |
-| 2. Mundo | diaria, 20:00 | mi PC | `tar` por SSH, tirado por el PC |
-| 3. Configuración | cuando cambia | PC y servidor | GPG simétrico AES-256 |
+| 2. Mundo + configuración + bóveda | diaria, 04:30 | **SSD externo USB** | copia con **sha256 comprobado** |
+| 3. Mundo + configuración + bóveda | diaria, 20:00 | mi PC | `tar` por SSH, tirado por el PC |
+| 4. Configuración y bóveda | semanal, domingo | **Cloudflare R2**, cifrado con GPG | el mundo completo, el día 1 de cada mes |
+| 5. Configuración suelta | cuando cambia | PC y servidor | GPG simétrico AES-256 |
 
 Detalles que aprendí a base de romperlo:
 
@@ -257,9 +323,36 @@ Detalles que aprendí a base de romperlo:
   `command=` que solo deja ejecutar el `tar` exacto. Cualquier otra orden responde «orden no
   permitida».
 
-Falta la tercera copia de verdad: un **SSD externo** que salga de casa de vez en cuando. La
-caja está comprada y el disco formateado; cuando llegue el cable, la capa 4 es copiar y
-guardar.
+### El SSD externo y la trampa del conector
+
+El SSD es una caja USB con un NVMe dentro, formateada en ext4 y montada en `/mnt/copias` con
+`x-systemd.automount`, para que no importe si está enchufado o no al arrancar. La copia de las
+04:30 se hace al disco interno y, si el SSD está montado, se replica comprobando el **sha256 de
+las dos copias**. Verificadas las dos, la del SSD es la buena.
+
+Me costó media tarde descubrir por qué iba a **16 MB/s** cuando el disco es de 10 Gbps: el
+adaptador de USB-C a USB-A del pack **solo cablea una de las dos caras del conector**. Como
+USB-C es simétrico para la alimentación y para USB 2.0, con el conector girado al revés
+funciona perfectamente… a 480 Mbps y sin ningún error que lo delate. Girado, negocia 10 Gbps y
+la copia pasa de 47 segundos a 10, comprimir el mundo incluido. Si algún día vuelve a ir lento,
+lo primero es girar el conector.
+
+### La copia que sale de casa
+
+La cuarta capa es **Cloudflare R2**: 10 GB gratis, sin coste de salida. Un script cifra con GPG
+y sube dos paquetes con nombres fijos que rotan por huecos, para no tener que listar el bucket
+(la CLI de Wrangler no tiene `list`):
+
+- `pequena`, cada domingo: bóveda y configuración, menos de 1 MB.
+- `grande`, el día 1 de cada mes: el mundo partido en trozos de 250 MB, porque Wrangler no sube
+  ficheros de más de 300 MB.
+
+Después de subir, **vuelve a bajarlo y compara el sha256**, y descifra para contar los ficheros.
+Una copia que no se ha leído de vuelta no es una copia.
+
+Lo que aprendí aquí: `wrangler r2 object put` **sin `--remote` escribe en una simulación local**.
+Dice «Upload complete», deja el fichero en `.wrangler/state` y parece que ha funcionado. Estuve
+un rato creyendo que tenía copias en la nube que solo existían en mi disco.
 
 ---
 
