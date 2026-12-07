@@ -188,9 +188,9 @@ Collabora, y cualquier cosa que pida GPU.
 
 ### Los plugins, y por qué esos y no otros
 
-Trece plugins, todos con versión publicada para 26.3. La regla que seguí fue **no instalar dos
-cosas que hagan lo mismo**, porque cada plugin extra es una actualización más que vigilar y una
-forma más de romper el servidor.
+Dieciséis jars instalados —quince plugins más la dependencia `item-nbt-api`—, todos con versión
+publicada para 26.3. La regla que seguí fue **no instalar dos cosas que hagan lo mismo**, porque
+cada plugin extra es una actualización más que vigilar y una forma más de romper el servidor.
 
 | Plugin | Para qué |
 |---|---|
@@ -206,6 +206,8 @@ forma más de romper el servidor.
 | **BlueMap** | el mapa web |
 | **DiscordSRV** | puente con el Discord de casa: chat en los dos sentidos |
 | **TreeChopper** | tala el árbol entero al romper un tronco **con hacha** |
+| **Prism** | registro de bloques, contenedores y comandos para revertir griefing; llegó después, el 5 de diciembre, para tener auditoría mientras CoreProtect no publica para 26.3 |
+| **HeadsChat** | la cabeza del jugador delante del mensaje en el chat; añadido el 5 de diciembre |
 
 TreeChopper está en lugar de AutoTreeChop, que tiene más recorrido pero **no distingue el
 hacha del pico**: su único ajuste es `require-tool`, un booleano que exige «llevar una
