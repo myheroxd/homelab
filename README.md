@@ -320,7 +320,7 @@ sudo resolvectl flush-caches
 ### Publicar este documento
 
 ```sh
-cd ~/Documentos/deepseek-harness/default-workspace
+cd ~/Documentos/deepseek-harness/casa
 scripts/deploy-homelab.sh "Actualizar la red de casa"
 ```
 

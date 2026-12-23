@@ -159,8 +159,9 @@ Vaultwarden sale por `https://<servidor>.<tailnet>.ts.net` con certificado de Le
 emitido por Tailscale, así que **no hay ningún puerto abierto ni otro subdominio público**. El
 panel de Beszel escucha en `8090` y solo se alcanza desde la red local.
 
-Los que siguen aparcados: **Forgejo o Syncthing**, y un vigilante propio tipo Uptime Kuma
-—de momento eso lo hace un servicio externo—. Descartados por hardware: Jellyfin
+Los que siguen aparcados: **Forgejo o Syncthing**. El vigilante propio ya está montado:
+`vigia-mc` (Worker de Cloudflare) comprueba el 25565 y avisa por ntfy y Discord; UptimeRobot
+sigue como vigilante externo. Descartados por hardware: Jellyfin
 con películas (no hay disco ni GPU), Immich (necesita mucho espacio y CPU), Nextcloud con
 Collabora, y cualquier cosa que pida GPU.
 
